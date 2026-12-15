@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { go } from './router'
+import { TRACK } from './smooth'
+const TOUCH = TRACK > 1
 
 /**
  * The cold americano, up close. Scroll opens it from a window to full screen, settles on the
@@ -48,7 +50,7 @@ export function CoffeeZoom() {
       const s = read * Math.pow(tall ? 60 : 30, dive)
       img.style.transformOrigin = `${ox.toFixed(1)}px ${oy.toFixed(1)}px`
       img.style.transform = `scale(${(s * (1.06 - open * 0.06)).toFixed(4)})`
-      img.style.filter = dive > 0.25 ? `blur(${(clamp((dive - 0.25) / 0.6) * 6).toFixed(1)}px)` : ''
+      img.style.filter = TOUCH ? '' : dive > 0.25 ? `blur(${(clamp((dive - 0.25) / 0.6) * 6).toFixed(1)}px)` : ''
       // the O turns into Doppler's tree-ring mark, rings rippling out from the letter
       const sc = s * (1.06 - open * 0.06)
       const rh = 0.092 * dw * sc, rw = rh * (690 / 760)
@@ -57,7 +59,7 @@ export function CoffeeZoom() {
       ring.style.transform = `translate(${(ox - 0.61 * rw).toFixed(1)}px, ${(oy - 0.5 * rh).toFixed(1)}px) rotate(${((1 - ringIn) * -24).toFixed(1)}deg)`
       ring.style.setProperty('--r', (ringIn * 115).toFixed(1))
       ring.style.opacity = (ringIn * 0.82).toFixed(3)
-      ring.style.filter = dive > 0.25 ? `blur(${(clamp((dive - 0.25) / 0.6) * 5).toFixed(1)}px)` : ''
+      ring.style.filter = TOUCH ? '' : dive > 0.25 ? `blur(${(clamp((dive - 0.25) / 0.6) * 5).toFixed(1)}px)` : ''
       // the page inside the O: same ellipse as the letter's hole, growing with the zoom
       const grow = 1 + Math.pow(dive, 3) * 2.5
       const rx = O_SPOT.rx * dw * s * grow, ry = O_SPOT.ry * dh * s * grow

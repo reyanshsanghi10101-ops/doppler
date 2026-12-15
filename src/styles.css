@@ -1049,7 +1049,11 @@ html.lenis, html.lenis body { height: auto; }
 /* Phones and tablets: scroll-driven scenes get a longer track, so a flick of the thumb
    doesn't race through them, and the costly glass blurs go (iOS repaints them every frame). */
 @media (hover: none) and (pointer: coarse) {
-  :root { --track: 1.5; }
+  :root { --track: 2; }
+  /* the torn plates: no live shadows or swaying paper (each one is a full repaint per frame on a phone) */
+  .scrap { filter: none; will-change: transform, opacity; }
+  .scrap .paper, .scrap img.close { animation: none; }
+  .scrap img { filter: none; }
   .top.scrolled, .top.menu-on, .m-cta, .cz-tag, .coffee-panel, .menu-panel, .visit-panel, .book-form, .scrap .tape { backdrop-filter: none !important; }
   .top.scrolled, .top.menu-on { background: rgb(223, 214, 201); }
   .m-cta { background: rgb(239, 233, 224); }

@@ -9,8 +9,9 @@ import PROFILE from './cupProfile.json'
 export type Cup3D = { set: (s: { spin: number; tiltX: number; tiltZ: number }) => void; destroy: () => void }
 
 export async function startCup(canvas: HTMLCanvasElement): Promise<Cup3D> {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+  const touch = matchMedia('(hover: none) and (pointer: coarse)').matches
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch, alpha: true })
+  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2))
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.05
   const scene = new THREE.Scene()

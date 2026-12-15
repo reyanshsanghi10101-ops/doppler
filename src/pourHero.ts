@@ -156,7 +156,7 @@ export async function startPour(canvas: HTMLCanvasElement, still: boolean): Prom
   // logo units -> foam canvas px. The logo's own y runs down, like the canvas.
   const toPx = (p: P): P => [FS / 2 + p[0] * LOGO * FS / 2, FS / 2 + p[1] * LOGO * FS / 2]
   const drawFoam = () => {
-    if (Math.abs(drawn - pour) < 0.0005) return
+    if (Math.abs(drawn - pour) < (small ? 0.004 : 0.0005) && !(pour >= 1 && drawn < 1)) return
     drawn = pour
     fx.globalCompositeOperation = 'source-over'; fx.filter = 'none'
     fx.fillStyle = '#000'; fx.fillRect(0, 0, FS, FS)
@@ -207,7 +207,7 @@ export async function startPour(canvas: HTMLCanvasElement, still: boolean): Prom
     return { sc, ox, oy, iw }
   }
   const resize = () => {
-    dpr = Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1.35 : 1.75) // phones: a full-screen shader at 3x is too much
+    dpr = Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1 : 1.75) // phones: a full-screen shader at 3x is too much
     w = canvas.clientWidth; h = canvas.clientHeight
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr)
     gl.viewport(0, 0, canvas.width, canvas.height); kick()
