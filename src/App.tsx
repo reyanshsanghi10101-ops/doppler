@@ -8,7 +8,7 @@ import { Torn } from './Torn'
 import { startPour, noteAnchors, type Pour } from './pourHero'
 import { reducedMotion } from './hooks'
 import { useRoute } from './router'
-import { scrollToY } from './smooth'
+import { scrollToY, TRACK } from './smooth'
 import { BagProvider, BagDrawer, useBag } from './bag'
 import { getConsent, setConsent, track, useDB } from './store'
 import { Brand, useMeta } from './ui'
@@ -131,8 +131,12 @@ function Hero() {
   useEffect(() => {
     const el = stage.current!
     const still = reducedMotion()
-    let pour: Pour | null = null, p = 0, raf = 0, dead = false
+    let pour: Pour | null = null, p = 0, ps = -1, raf = 0, dead = false, on = true
     const t0 = performance.now()
+    let last = t0
+    // only animate while the hero is on screen
+    const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on && pour && !raf) { last = performance.now(); raf = requestAnimationFrame(tick) } })
+    io.observe(el)
     const read = () => {
       const r = el.getBoundingClientRect()
       p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)))
@@ -140,11 +144,15 @@ function Hero() {
       pour?.setZoom(Math.min(1, Math.max(0, (p - 0.6) / 0.25)))
     }
     const tick = (now: number) => {
+      raf = 0
+      if (!pour || !on) return
       raf = requestAnimationFrame(tick)
-      if (!pour) return
+      // ease towards the scroll position, so a fast thumb-flick still plays as a pour, not a jump
+      const dt = Math.min(0.05, (now - last) / 1000); last = now
+      ps = ps < 0 ? p : ps + (p - ps) * Math.min(1, dt * (TRACK > 1 ? 4 : 9))
       // the first rings pour on their own; scrolling finishes the logo
       const intro = Math.min(0.28, (now - t0) / 1000 / 16)
-      const t = still ? 1 : Math.max(intro, Math.min(1, p / 0.58))
+      const t = still ? 1 : Math.max(intro, Math.min(1, ps / 0.58))
       pour.setPour(t)
       // the jug rides with the pour, then lifts away
       const j = jug.current
@@ -179,7 +187,7 @@ function Hero() {
       pour = l; read(); raf = requestAnimationFrame(tick)
     })
     read(); addEventListener('scroll', read, { passive: true }); addEventListener('resize', read)
-    return () => { dead = true; cancelAnimationFrame(raf); pour?.destroy(); removeEventListener('scroll', read); removeEventListener('resize', read) }
+    return () => { dead = true; io.disconnect(); cancelAnimationFrame(raf); pour?.destroy(); removeEventListener('scroll', read); removeEventListener('resize', read) }
   }, [])
   return (
     <section className={'dc-stage' + (noGL ? ' no-gl' : '')} ref={stage} id="top">

@@ -207,7 +207,7 @@ export async function startPour(canvas: HTMLCanvasElement, still: boolean): Prom
     return { sc, ox, oy, iw }
   }
   const resize = () => {
-    dpr = Math.min(devicePixelRatio || 1, innerWidth < 700 ? 2 : 1.75)
+    dpr = Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1.35 : 1.75) // phones: a full-screen shader at 3x is too much
     w = canvas.clientWidth; h = canvas.clientHeight
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr)
     gl.viewport(0, 0, canvas.width, canvas.height); kick()
@@ -244,10 +244,10 @@ export async function startPour(canvas: HTMLCanvasElement, still: boolean): Prom
     return [L.ox + ux * L.iw * L.sc, L.oy + uy * L.sc]
   }
   return {
-    setPour(t) { pour = clamp(t); kick() },
+    setPour(t) { t = clamp(t); if (Math.abs(t - pour) > 1e-5) { pour = t; kick() } },
     setLift(l) { lift = clamp(l) },
     setSpout(x, y) { spout = [x, y] },
-    setZoom(z) { zoomTo = clamp(z); kick() },
+    setZoom(z) { z = clamp(z); if (z !== zoomTo) { zoomTo = z; kick() } },
     toScreen,
     coffeeSize() { const L = layout(); return [PHOTO.coffee.rx * L.iw * L.sc, PHOTO.coffee.ry * L.sc] },
     pourScreen() { const p = pourAt(pour); return toScreen([p[0] * LOGO, p[1] * LOGO]) },

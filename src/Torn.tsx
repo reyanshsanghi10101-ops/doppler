@@ -1,4 +1,4 @@
-import { scrollToY } from './smooth'
+import { scrollToY, TRACK } from './smooth'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 /**
@@ -14,7 +14,7 @@ const DISHES: { img: string; top: string; bottom: string; name: string; price: s
   { img: 'thai-curry.jpg', top: 'Green', bottom: 'Curry', name: 'Thai Curry & Rice Bowl', price: '₹680', note: 'Chef’s green curry, vegetables, jasmine rice. Vegan and gluten free.', bg: '#3f5a3a', focus: '50% 50%' },
   { img: 'chia-pour.jpg', top: 'Chia', bottom: 'Pour', name: 'Chia Pudding & Fresh Fruit', price: '₹560', note: 'Chia, maple, coconut milk and cashew cream, poured at the table.', bg: '#2a211c', focus: '50% 70%', close: [[0.5, 0.6], [0.45, 0.4]] },
 ]
-const SEG = 0.62 // viewport heights of scrolling per plate
+const SEG = 0.62 * TRACK // viewport heights of scrolling per plate (longer on touch screens)
 function rng(seed: number) { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647) }
 
 /** A rough torn edge: a polygon that wanders around the piece's rectangle. */
@@ -100,7 +100,7 @@ export function Torn() {
     scrollToY(top - vh * 0.55 + (Math.max(0, Math.min(DISHES.length - 1, k)) + 0.4) * vh * SEG)
   }
   return (
-    <section className="torn-stage" ref={stage} style={{ height: `calc(${DISHES.length * SEG * 100}svh + 45svh)` }} aria-label="Signature plates">
+    <section className="torn-stage" ref={stage} style={{ height: `${DISHES.length * SEG * 100 + 45}svh` }} aria-label="Signature plates">
       <div className="torn" ref={pin} style={{ background: d.bg }}>
         <h2 className="torn-name" aria-hidden key={'n' + i}><span>{d.top}</span><span>{d.bottom}</span></h2>
         <button className="collage" key={i} onClick={() => go(i + 1)} aria-label={`${d.name}. Show the next plate`}>

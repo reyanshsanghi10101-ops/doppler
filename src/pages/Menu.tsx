@@ -274,7 +274,7 @@ export function MenuPage() {
 
   return (
     <>
-      <section className="book-scroll" ref={sec} id="menu" style={{ height: `calc(${max} * 62svh + 100svh)` }}>
+      <section className="book-scroll" ref={sec} id="menu" style={{ height: `calc(${max} * 62svh * var(--track, 1) + 100svh)` }}>
         <div className="book-desk">
           <div className={'mbook' + (single ? ' single' : '')} ref={book}>
             {leaves.map(([front, back], k) => <Sheet key={k + (single ? 's' : 'd')} k={k} front={front} back={back} />)}
