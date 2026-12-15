@@ -10,7 +10,7 @@ export function initSmooth() {
   // phones keep their own native momentum scrolling: Lenis would only add work on every frame there
   if (lenis || matchMedia('(prefers-reduced-motion: reduce)').matches || matchMedia('(hover: none) and (pointer: coarse)').matches) return
   document.documentElement.style.scrollBehavior = 'auto'
-  lenis = new Lenis({ duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 4), wheelMultiplier: 0.4, touchMultiplier: 1, syncTouch: false })
+  lenis = new Lenis({ duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 4), wheelMultiplier: 0.32, touchMultiplier: 1, syncTouch: false })
   const raf = (t: number) => { lenis!.raf(t); requestAnimationFrame(raf) }
   requestAnimationFrame(raf)
 }

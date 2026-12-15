@@ -226,7 +226,7 @@ export async function startPour(canvas: HTMLCanvasElement, still: boolean): Prom
   const ro = new ResizeObserver(resize); ro.observe(canvas)
   const t0 = performance.now()
   // real liquid in the cup: the stream pushes the surface, the jug's wiggle swirls it, milk goes under and sinks
-  const fluid: Fluid | null = still ? null : makeFluid(gl, small ? 128 : 192, small ? 14 : 22, buf!)
+  const fluid: Fluid | null = still ? null : makeFluid(gl, small ? 112 : 192, small ? 12 : 22, buf!)
   gl.useProgram(prog); gl.uniform1i(U('uVel'), 2); gl.uniform1i(U('uDye'), 3)
   let live = 0, prevP: P | null = null
   let raf = 0, visible = true, last = t0, amp = 0
