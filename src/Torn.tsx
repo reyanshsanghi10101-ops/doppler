@@ -14,7 +14,7 @@ const DISHES: { img: string; top: string; bottom: string; name: string; price: s
   { img: 'thai-curry.jpg', top: 'Green', bottom: 'Curry', name: 'Thai Curry & Rice Bowl', price: '₹680', note: 'Chef’s green curry, vegetables, jasmine rice. Vegan and gluten free.', bg: '#3f5a3a', focus: '50% 50%' },
   { img: 'chia-pour.jpg', top: 'Chia', bottom: 'Pour', name: 'Chia Pudding & Fresh Fruit', price: '₹560', note: 'Chia, maple, coconut milk and cashew cream, poured at the table.', bg: '#2a211c', focus: '50% 70%', close: [[0.5, 0.6], [0.45, 0.4]] },
 ]
-const SEG = 0.62 * TRACK // viewport heights of scrolling per plate (longer on touch screens)
+const SEG = (TRACK > 1 ? 1.4 : 1.15) // viewport heights of scrolling per plate (a little longer on touch screens)
 function rng(seed: number) { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647) }
 
 /** A rough torn edge: a polygon that wanders around the piece's rectangle. */
@@ -61,12 +61,15 @@ export function Torn() {
   useEffect(() => {
     const el = stage.current!, pn = pin.current!
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-    let raf = 0, mx = 0, my = 0, tx = 0, ty = 0, cur = -1
+    let raf = 0, mx = 0, my = 0, tx = 0, ty = 0, cur = -1, ts = NaN
     const paint = () => {
       raf = 0
       mx += (tx - mx) * 0.12; my += (ty - my) * 0.12
       const r = el.getBoundingClientRect(), vh = innerHeight
-      const t = Math.min(DISHES.length - 0.001, Math.max(-0.6, (vh * 0.55 - r.top) / (vh * SEG)))
+      const goal = Math.min(DISHES.length - 0.001, Math.max(-0.6, (vh * 0.55 - r.top) / (vh * SEG)))
+      // ease towards the scroll position, so plates tear in and away gently even on a fast scroll
+      ts = isNaN(ts) || still || Math.abs(goal - ts) > 1.5 ? goal : ts + (goal - ts) * 0.08
+      const t = ts
       const k = Math.max(0, Math.floor(t)), s = t - k
       if (k !== cur) { cur = k; setI(k) }
       const name = pn.querySelectorAll<HTMLElement>('.torn-name span')
@@ -83,7 +86,7 @@ export function Torn() {
         sc.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${rr.toFixed(2)}deg) scale(${(1 + a * 0.15 - out * 0.1).toFixed(3)})`
         sc.style.opacity = String(Math.min(inn * 1.4, 1 - out * 1.2).toFixed(3))
       })
-      if (Math.abs(tx - mx) > 0.002 || Math.abs(ty - my) > 0.002) raf = requestAnimationFrame(paint)
+      if (Math.abs(tx - mx) > 0.002 || Math.abs(ty - my) > 0.002 || Math.abs(goal - ts) > 0.0015) raf = requestAnimationFrame(paint)
     }
     const kick = () => { if (!raf) raf = requestAnimationFrame(paint) }
     const move = (e: PointerEvent) => { const r = pn.getBoundingClientRect(); tx = ((e.clientX - r.left) / r.width) * 2 - 1; ty = ((e.clientY - r.top) / r.height) * 2 - 1; kick() }

@@ -121,7 +121,7 @@ export function useWaveTransition(key: string) {
     el.className = 'wave'
     el.style.setProperty('--x', at[0] + 'px'); el.style.setProperty('--y', at[1] + 'px')
     document.body.appendChild(el)
-    const t = setTimeout(() => el.remove(), 900)
+    const t = setTimeout(() => el.remove(), 1600)
     return () => { clearTimeout(t); el.remove() }
   }, [key])
   useEffect(() => {
