@@ -1,3 +1,4 @@
+import { makeFluid, type Fluid, type Splat } from './fluid'
 import RINGS from './logoRings.json'
 
 /**
@@ -43,6 +44,7 @@ uniform vec4 uCof;   // coffee centre and radii, in photo uv
 uniform vec2 uPour;  // pour point, coffee-local (-1..1)
 uniform vec2 uSpout, uLand; // the falling stream, screen px (top-left origin)
 uniform float uFlow, uMix, uSw; // stream strength, how much milk is in the cup, stream width px
+uniform sampler2D uVel, uDye; uniform float uFluid; // the liquid simulation (fluid.ts), in coffee space
 float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 45758.5453); }
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }
@@ -58,7 +60,11 @@ void main(){
   // ripples where the milk lands: bend the photo's crema like a lens
   vec2 dv = q - uPour; float dd = length(dv) + 1e-4;
   float wave = cos(dd * 70. - uT * 11.) * exp(-dd * 4.) * smoothstep(0., .04, dd) * uAmp;
-  vec2 duv = dv / dd * wave * .012 * uCof.zw * inside;
+  // the liquid itself: how the surface is moving here, and how much milk has gone under
+  vec2 sp = q * .5 + .5;
+  vec2 vel = texture2D(uVel, sp).xy * uFluid * inside;
+  float md = texture2D(uDye, sp).r * uFluid * inside;
+  vec2 duv = (dv / dd * wave * .012 + vel * .03) * uCof.zw * inside;
   vec3 photo = texture2D(uPhoto, uv + duv).rgb;
   // the stream of milk falling from the spout: a lit cylinder that narrows as it falls
   vec2 sa = uLand - uSpout; float sl = max(length(sa), 1.);
@@ -73,7 +79,12 @@ void main(){
   // milk sinking under the crema slowly lightens the whole cup
   float mixAmt = uMix * (.55 + .45 * smoothstep(.95, .2, d));
   photo = mix(photo, photo * vec3(1.2, 1.13, 1.04) + vec3(.07, .05, .025), mixAmt * .55);
-  vec2 qw = wob(q);
+  // milk just under the surface shows through as a caramel swirl; fresh milk at the pour is nearly white
+  float pl = dot(photo, vec3(.3, .59, .11));
+  photo = mix(photo, mix(photo, vec3(.8, .6, .42) * (.75 + pl * .6), .75), smoothstep(.04, 1.1, md) * .8);
+  photo = mix(photo, vec3(.95, .91, .85) * (.86 + pl * .3), smoothstep(1., 3.6, md) * .9);
+  // the logo's rings ride on the moving liquid
+  vec2 qw = wob(q) - vel * .14;
   float f = foam(qw);
   // foam lighting: a raised surface lit from the upper left, plus the photo's own light falloff
   vec2 e = vec2(.006, 0.);
@@ -123,7 +134,7 @@ export async function startPour(canvas: HTMLCanvasElement, still: boolean): Prom
   try { await img.decode() } catch { return null }
   const sh = (t: number, src: string) => { const s = gl.createShader(t)!; gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.warn(gl.getShaderInfoLog(s)); return s }
   const prog = gl.createProgram()!
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog)
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG)); gl.bindAttribLocation(prog, 0, 'a'); gl.linkProgram(prog)
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null
   gl.useProgram(prog)
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf)
@@ -161,7 +172,7 @@ export async function startPour(canvas: HTMLCanvasElement, still: boolean): Prom
     fx.globalCompositeOperation = 'source-over'; fx.filter = 'none'
     fx.fillStyle = '#000'; fx.fillRect(0, 0, FS, FS)
     const flowing = pour > 0.002 && pour < 0.9
-    if (flowing) { // the white base that spreads under the stream
+    if (flowing && !fluid) { // the white base that spreads under the stream (the liquid simulation does this when it runs)
       const [x, y] = toPx(pourAt(pour)), r = FS * 0.06
       const g = fx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)')
       fx.fillStyle = g; fx.beginPath(); fx.arc(x, y, r, 0, 7); fx.fill()
@@ -214,6 +225,10 @@ export async function startPour(canvas: HTMLCanvasElement, still: boolean): Prom
   }
   const ro = new ResizeObserver(resize); ro.observe(canvas)
   const t0 = performance.now()
+  // real liquid in the cup: the stream pushes the surface, the jug's wiggle swirls it, milk goes under and sinks
+  const fluid: Fluid | null = still ? null : makeFluid(gl, small ? 128 : 192, small ? 14 : 22, buf!)
+  gl.useProgram(prog); gl.uniform1i(U('uVel'), 2); gl.uniform1i(U('uDye'), 3)
+  let live = 0, prevP: P | null = null
   let raf = 0, visible = true, last = t0, amp = 0
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; kick() }); io.observe(canvas)
   function frame(now: number) {
@@ -224,6 +239,32 @@ export async function startPour(canvas: HTMLCanvasElement, still: boolean): Prom
     const flowing = pour > 0.002 && pour < 0.9
     amp += ((flowing ? 1 : 0) - amp) * Math.min(1, dt * 2.5)
     flow += ((flowing && lift < 0.05 ? 1 : 0) - flow) * Math.min(1, dt * 7)
+    const pp0 = pourAt(pour), q0: P = [pp0[0] * LOGO, pp0[1] * LOGO]
+    if (fluid) {
+      live = flow > 0.05 ? 4 : Math.max(0, live - dt)
+      if (live > 0 && dt > 0) {
+        const splats: Splat[] = []
+        if (flow > 0.05) {
+          const sx = q0[0] * 0.5 + 0.5, sy = q0[1] * 0.5 + 0.5, t = (now - t0) / 1000
+          let mx = 0, my = 0
+          if (prevP) { mx = clamp((q0[0] - prevP[0]) / dt * 0.5, -1.2, 1.2); my = clamp((q0[1] - prevP[1]) / dt * 0.5, -1.2, 1.2) }
+          const ml = Math.hypot(mx, my), nx = ml > 0.01 ? -my / ml : 1, ny = ml > 0.01 ? mx / ml : 0
+          const wig = Math.sin(t * 5.3) * 0.45 + Math.sin(t * 8.9) * 0.15
+          splats.push({ x: sx, y: sy, vx: mx * 0.7 + nx * wig, vy: my * 0.7 + ny * wig, dye: 1.6 * dt * 60 * 0.05 * flow, r: 0.0011 })
+          // the stream plunges and wells back up: a ring of small outward pushes around it
+          for (let k = 0; k < 5; k++) {
+            const a = t * 2.1 + (k / 5) * Math.PI * 2, rr = 0.028
+            splats.push({ x: sx + Math.cos(a) * rr, y: sy + Math.sin(a) * rr, vx: Math.cos(a) * 0.22 * flow, vy: Math.sin(a) * 0.22 * flow, dye: 0, r: 0.0005 })
+          }
+        }
+        prevP = q0
+        fluid.step(dt, splats)
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+        gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(prog)
+      }
+      fluid.bind(2, 3)
+    }
+    gl.uniform1f(U('uFluid'), fluid ? 1 : 0)
     const L = layout()
     gl.uniform2f(u.res, w, h); gl.uniform1f(u.dpr, dpr); gl.uniform1f(u.t, (now - t0) / 1000); gl.uniform1f(u.amp, amp)
     // uv = (px - o) / sc / [iw, 1]
@@ -234,7 +275,7 @@ export async function startPour(canvas: HTMLCanvasElement, still: boolean): Prom
     gl.uniform2f(u.spout, spout[0], spout[1]); gl.uniform2f(u.land, land[0], land[1])
     gl.uniform1f(u.flow, still ? 0 : flow); gl.uniform1f(u.mix, clamp(pour / 0.85)); gl.uniform1f(u.sw, Math.max(1.5, cw * 0.034))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
-    if (visible && !still && (amp > 0.002 || flow > 0.002 || Math.abs(zoomTo - zoom) > 0.0005)) raf = requestAnimationFrame(frame)
+    if (visible && !still && (amp > 0.002 || flow > 0.002 || live > 0 || Math.abs(zoomTo - zoom) > 0.0005)) raf = requestAnimationFrame(frame)
   }
   const kick = () => { if (!raf && visible) raf = requestAnimationFrame(frame) }
   resize()
@@ -252,7 +293,7 @@ export async function startPour(canvas: HTMLCanvasElement, still: boolean): Prom
     coffeeSize() { const L = layout(); return [PHOTO.coffee.rx * L.iw * L.sc, PHOTO.coffee.ry * L.sc] },
     pourScreen() { const p = pourAt(pour); return toScreen([p[0] * LOGO, p[1] * LOGO]) },
     pour: () => pour + lift * 0,
-    destroy() { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); gl.getExtension('WEBGL_lose_context')?.loseContext() },
+    destroy() { cancelAnimationFrame(raf); fluid?.destroy(); ro.disconnect(); io.disconnect(); gl.getExtension('WEBGL_lose_context')?.loseContext() },
   }
 }
 

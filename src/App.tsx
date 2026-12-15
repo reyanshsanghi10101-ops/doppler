@@ -117,14 +117,14 @@ const CHAPTERS: { kicker: string; a: string; b: string; text: string }[] = [
 const Shift = ({ text }: { text: string }) => <span className="dop"><span className="sr-only">{text}</span>{[...text].map((ch, i) => <i key={i} aria-hidden>{ch === ' ' ? ' ' : ch}</i>)}</span>
 
 /** The milk jug: spout position in the cut-out, and its width as a share of the coffee's diameter. */
-const JUG = { src: 'img/pour-jug.webp', spout: [0.493, 0.985] as [number, number], width: 0.62, aspect: 720 / 1158 }
+const JUG = { src: 'img/pour-jug.webp', empty: 'img/pour-jug-empty.webp', spout: [0.493, 0.985] as [number, number], width: 0.62, aspect: 720 / 1158 }
 
 /** Home hero: a latte pour over a real cup. The moving pour makes Doppler rings; the finished pour is the logo. */
 function Hero() {
   const openNow = useOpenNow()
   const stage = useRef<HTMLElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const jug = useRef<HTMLImageElement>(null)
+  const jug = useRef<HTMLDivElement>(null), milk = useRef<HTMLImageElement>(null)
   const ahead = useRef<HTMLSpanElement>(null), behind = useRef<HTMLSpanElement>(null)
   const [step, setStep] = useState(0)
   const [noGL, setNoGL] = useState(false)
@@ -149,10 +149,10 @@ function Hero() {
       raf = requestAnimationFrame(tick)
       // ease towards the scroll position, so a fast thumb-flick still plays as a pour, not a jump
       const dt = Math.min(0.05, (now - last) / 1000); last = now
-      ps = ps < 0 ? p : ps + (p - ps) * Math.min(1, dt * (TRACK > 1 ? 4 : 9))
+      ps = ps < 0 ? p : ps + (p - ps) * Math.min(1, dt * (TRACK > 1 ? 2.5 : 4))
       // the first rings pour on their own; scrolling finishes the logo
-      const intro = Math.min(0.28, (now - t0) / 1000 / 16)
-      const t = still ? 1 : Math.max(intro, Math.min(1, ps / 0.58))
+      const intro = Math.min(0.22, (now - t0) / 1000 / 30)
+      const t = still ? 1 : Math.max(intro, Math.min(1, ps / 0.66))
       pour.setPour(t)
       // the jug rides with the pour, then lifts away
       const j = jug.current
@@ -167,8 +167,17 @@ function Hero() {
         const x = sx - JUG.spout[0] * jw + wig, y = sy - gap - JUG.spout[1] * jh - lift * innerHeight * 0.55
         pour.setLift(lift); pour.setSpout(x + JUG.spout[0] * jw, y + JUG.spout[1] * jh)
         const rot = -8 + lift * 10 + (still ? 0 : Math.sin(s * 5.3 + 0.6) * 1.2)
-        j.style.width = jw + 'px'
-        j.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${(1 + lift * 0.12).toFixed(3)})`
+        // the jug tips further as it empties (seen from above: the handle rises towards you),
+        // and the milk inside drains back towards the spout
+        const tip = (6 + t * 22) * (1 - lift)
+        j.style.width = jw + 'px'; j.style.height = jh + 'px'
+        j.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) perspective(${(jh * 2.2).toFixed(0)}px) rotateX(${(-tip).toFixed(2)}deg) scale(${(1 + lift * 0.12).toFixed(3)})`
+        const m = milk.current
+        if (m) {
+          const left = still ? 0.2 : 1 - Math.min(1, t / 0.9) * 0.88
+          const r = 10 + left * 58
+          m.style.setProperty('--mr', r.toFixed(1) + '%')
+        }
         j.style.opacity = (1 - Math.max(0, lift - 0.4) / 0.6).toFixed(3)
         j.style.setProperty('--sh', (26 + lift * 52).toFixed(0) + 'px')
       }
@@ -193,7 +202,10 @@ function Hero() {
     <section className={'dc-stage' + (noGL ? ' no-gl' : '')} ref={stage} id="top">
       <div className="dc-pin">
         <canvas ref={canvas} className="dc-canvas" aria-hidden />
-        <img ref={jug} className="dc-jug" src={JUG.src} alt="" aria-hidden draggable={false} />
+        <div ref={jug} className="dc-jug" aria-hidden>
+          <img src={JUG.empty} alt="" draggable={false} />
+          <img ref={milk} className="milk" src={JUG.src} alt="" draggable={false} />
+        </div>
         <span className="dc-label ahead" ref={ahead} aria-hidden>bunched up, <b>higher pitch</b></span>
         <span className="dc-label behind" ref={behind} aria-hidden>stretched out, <b>lower pitch</b></span>
         {CHAPTERS.map((c, i) => (

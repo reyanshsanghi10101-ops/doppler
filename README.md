@@ -22,6 +22,10 @@ To swap in a real photo of the café's cup:
 2. Run `python3 t/findcoffee.py public/img/pour-cup.jpg` and copy the numbers into `PHOTO.coffee` and `PHOTO.aspect` in `src/pourHero.ts`.
 3. For a new jug, run `python3 t/cutout.py <jug photo> <out.png>`, then set `JUG.spout` (the lowest opaque point) and `JUG.aspect` in `src/App.tsx`.
 
+## Liquid physics
+
+`src/fluid.ts` is a small GPU fluid solver (stable fluids, the same scheme as Pavel Dobryakov's MIT-licensed [WebGL Fluid Simulation](https://github.com/PavelDoGreat/WebGL-Fluid-Simulation)) running on the coffee's surface. The falling stream and the jug's wiggle push the liquid, milk swirls in and sinks as a caramel cloud, and the logo's rings ride on the flow before settling. The jug drains as it pours: `pour-jug.webp` (full) sits over `pour-jug-empty.webp`, masked back towards the spout.
+
 ## Notes
 
 - Photos marked as placeholders (the hero cup and jug, the iced americano) are AI-generated stand-ins until the café shoot.
