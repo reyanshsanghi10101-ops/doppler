@@ -643,9 +643,9 @@ a.product:hover { transform: translateY(-3px); }
   .grains-pin .status { right: auto; left: var(--gut); bottom: 28px; }
 }
 
-/* ---------- torn & taped plates: laid down, developed like prints, slid away by scroll ---------- */
+/* ---------- torn & taped plates: a slow carousel (held 9s, swipe / arrows / tap to change) ---------- */
 .torn-stage { position: relative; }
-.torn { position: sticky; top: 0; height: 100svh; overflow: hidden; color: #f6f1ea; transition: background 2s ease; display: grid; place-items: center; }
+.torn { position: relative; height: 100svh; min-height: 560px; touch-action: pan-y; overflow: hidden; color: #f6f1ea; transition: background 2s ease; display: grid; place-items: center; }
 .torn-name { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 0; pointer-events: none;
   font: 800 clamp(96px, 21vw, 360px)/.78 var(--display); font-variation-settings: 'wdth' 75, 'opsz' 96; letter-spacing: -0.04em; text-transform: uppercase; color: #f6f1ea; }
 .torn-name { align-items: stretch; padding: 0 var(--gut); }
@@ -669,8 +669,9 @@ a.product:hover { transform: translateY(-3px); }
 .torn-info { animation: info-in 1.4s .5s both; } @keyframes info-in { from { opacity: 0; transform: translateY(14px); } }
 .torn-bar { position: absolute; top: 96px; left: var(--gut); right: var(--gut); display: flex; gap: 6px; z-index: 2; }
 .torn-bar i { flex: 1; height: 3px; border-radius: 2px; background: rgba(246,241,234,.25); transition: background .8s; }
-.torn-bar i.on { background: #f6f1ea; } .torn-bar i.done { background: rgba(246,241,234,.6); }
-.torn-nav button:disabled { opacity: .35; cursor: default; }
+.torn-bar i.done { background: rgba(246,241,234,.6); }
+.torn-bar i.on { background: linear-gradient(90deg, #f6f1ea calc(var(--hold, 0) * 100%), rgba(246,241,234,.25) 0); }
+.torn-hint { display: none; }
 .torn-info { position: absolute; left: var(--gut); bottom: 36px; max-width: 360px; z-index: 2; }
 .torn-info b { display: block; font: 700 22px/1.2 var(--display); }
 .torn-info span { font: 600 18px var(--display); }
@@ -681,14 +682,16 @@ a.product:hover { transform: translateY(-3px); }
 .torn-nav button:hover { background: #f6f1ea; color: var(--ink); }
 .torn-nav span { margin-right: 8px; }
 @media (max-width: 700px) {
-  .torn { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0 var(--gut); gap: 0; }
-  .collage { width: 78vw; margin-top: -6svh; }
-  .torn-name { justify-content: flex-start; padding-top: 15svh; font-size: 24vw; height: 60svh; bottom: auto; }
-  .torn-info { left: var(--gut); right: calc(var(--gut) + 60px); bottom: 96px; max-width: none; }
+  .torn { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 112px var(--gut) 104px; gap: 18px; }
+  .torn-name { position: relative; inset: auto; flex-direction: row; justify-content: center; gap: .22em; flex-wrap: wrap; padding: 0;
+    font-size: 13.5vw; line-height: .9; text-align: center; }
+  .torn-name span:first-child, .torn-name span:last-child { text-align: center; }
+  .collage { width: min(74vw, 46svh, 400px); }
+  .torn-info { position: relative; left: auto; bottom: auto; right: auto; max-width: none; align-self: stretch; }
   .torn-info b { font-size: 18px; } .torn-info p { font-size: 15px; } .torn-info span { font-size: 15px; }
   .torn-nav { display: none; }
-  .torn-nav .btn { margin-left: auto; } .torn-nav button { width: 40px; height: 40px; }
   .torn-bar { top: 84px; }
+  .torn-hint { display: block; margin: 0; align-self: stretch; font: 600 12px var(--display); letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
 }
 
 /* ---------- the menu as a book, turned by scrolling ---------- */
@@ -856,7 +859,7 @@ a.product:hover { transform: translateY(-3px); }
   .cs-list { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; position: absolute; left: var(--gut); right: var(--gut); top: calc(96px + 32svh + 28px); margin: 0; padding: 0; list-style: none; }
   .cs-list li { opacity: clamp(0, calc(var(--list, 0) * 4 - var(--i) * 0.8), 1); transform: translateY(calc((1 - var(--list, 0)) * 16px)); border-top: 1.5px solid var(--ink); padding-top: 8px; }
   .cs-list b { display: block; font: 700 15px/1.2 var(--display); } .cs-list span { display: block; font: 400 13.5px/1.35 var(--text); color: #4b3f36; margin-top: 3px; }
-  .cs-giant { font-size: 24vw; }
+  .cs-giant { display: none; }
   .cs-end { bottom: 92px; } .cs-end p { font-size: 36px; margin-bottom: 0; } .cs-end .btn { display: none; }
 }
 
@@ -913,7 +916,14 @@ html.lenis, html.lenis body { height: auto; }
   body.has-mcta .home-tab { opacity: 0; pointer-events: none; transform: translateY(140%); }
   .chat-fab { width: 48px; height: 48px; }
   .chat-fab svg { width: 22px; height: 22px; }
+  /* phone-first: the chat lives in the action bar, so no bubble floats over the copy */
+  .chat { bottom: 14px; }
+  body.mcta-page .chat:not(.open) .chat-fab { display: none; }
+  body.mcta-page .chat.open { bottom: 14px; }
+  .m-cta .m-chat { display: grid; place-items: center; flex: 0 0 48px; height: 48px; border-radius: 50%; border: 0; background: var(--ink); color: #f3ede4; cursor: pointer; padding: 0; }
+  .m-chat svg { width: 22px; height: 22px; }
 }
+.m-chat { display: none; }
 /* inner page heads: words rise, photo settles */
 .page-head img.bg { animation: head-settle 1.6s cubic-bezier(.2,.7,.2,1) both; will-change: translate; }
 @keyframes head-settle { from { transform: scale(1.12); filter: brightness(.8); } }
@@ -1040,8 +1050,14 @@ html.lenis, html.lenis body { height: auto; }
   .dc-pin::after { background: linear-gradient(0deg, rgba(20,11,5,.9) 0%, rgba(20,11,5,.6) 40%, rgba(20,11,5,0) 62%); }
 }
 @media (max-width: 700px) {
-  .dc-pin .dots { top: auto; bottom: 30px; transform: none; display: flex; }
-  .dc-pin .status { right: auto; left: var(--gut); bottom: 28px; }
+  /* phone-first: no dots or open/closed pill over the pour; the hours are in the intro and the chat */
+  .dc-pin .dots, .dc-pin .status { display: none; }
+  .dc-note { bottom: 8px; font-size: 10px; }
+  .dc-stage .chapter { bottom: 34px; }
+  .dc-stage .chapter .big { font-size: 12.5vw; margin: 12px 0 12px; }
+  .dc-stage .chapter .lede { font-size: 16px; }
+  .dc-stage .chapter .hero-cta { margin-top: 16px; }
+  .dc-pin::after { background: linear-gradient(0deg, rgba(20,11,5,.94) 0%, rgba(20,11,5,.72) 34%, rgba(20,11,5,0) 52%); }
   .dc-label { display: none; }
   .dc-label b { display: none; }
 }

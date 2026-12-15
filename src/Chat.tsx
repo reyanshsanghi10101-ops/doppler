@@ -111,6 +111,7 @@ export function Chat() {
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight, behavior: 'smooth' }) }, [msgs, handoff, open])
 
   useEffect(() => { document.body.classList.toggle('chat-open', open) }, [open])
+  useEffect(() => { const t = () => toggle(); window.addEventListener('doppler-chat', t); return () => window.removeEventListener('doppler-chat', t) }, [])
   const toggle = () => { setOpen((o) => !o); setUnread(false); try { sessionStorage.setItem('doppler-chat-seen', '1') } catch { /* ignore */ } }
   const ask = (t: string) => {
     if (!t.trim()) return

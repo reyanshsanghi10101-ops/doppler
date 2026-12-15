@@ -353,11 +353,15 @@ function PhoneBar({ page }: { page: string }) {
   }, [])
   const off = ['reserve', 'checkout', 'order', 'careers', 'contact', 'menu'].includes(page)
   useEffect(() => { document.body.classList.toggle('has-mcta', !off && show); return () => document.body.classList.remove('has-mcta') }, [off, show])
+  useEffect(() => { document.body.classList.toggle('mcta-page', !off); return () => document.body.classList.remove('mcta-page') }, [off])
   if (off) return null
   return (
     <nav className={'m-cta' + (show ? '' : ' hide')} aria-label="Quick actions">
       {page === 'menu' ? <a className="btn" href="#/shop">Shop</a> : <a className="btn" href="#/menu">Menu</a>}
       <a className="btn solid" href="#/reserve">Book a space</a>
+      <button className="m-chat" onClick={() => window.dispatchEvent(new Event('doppler-chat'))} aria-label="Chat with us">
+        <svg viewBox="0 0 24 24" aria-hidden><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A2.5 2.5 0 0 1 3 13.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+      </button>
     </nav>
   )
 }
